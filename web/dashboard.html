@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incident Response Agent | Hindsight Long-Term Memory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --bg-canvas: #f4f6fa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-inset: #f1f5f9;
+      --bg-hover: #f1f5f9;
+
+      --border-subtle: #e2e8f0;
+      --border-default: #cbd5e1;
+      --border-strong: #94a3b8;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --brand-primary: #2563eb;
+      --brand-hover: #1d4ed8;
+      --brand-soft: #eff6ff;
+      --brand-border: #bfdbfe;
+
+      --fast-bg: #ecfdf5;
+      --fast-border: #a7f3d0;
+      --fast-text: #047857;
+      --fast-dot: #10b981;
+
+      --adapted-bg: #f5f3ff;
+      --adapted-border: #ddd6fe;
+      --adapted-text: #6d28d9;
+      --adapted-dot: #8b5cf6;
+
+      --slow-bg: #fffbeb;
+      --slow-border: #fde68a;
+      --slow-text: #b45309;
+      --slow-dot: #f59e0b;
+
+      --danger-bg: #fff1f2;
+      --danger-border: #fecdd3;
+      --danger-text: #be123c;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #090c12;
+      --bg-surface: #111520;
+      --bg-subtle: #161b28;
+      --bg-inset: #0d1018;
+      --bg-hover: #1b2232;
+
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-default: rgba(255, 255, 255, 0.13);
+      --border-strong: rgba(255, 255, 255, 0.22);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --brand-primary: #3b82f6;
+      --brand-hover: #2563eb;
+      --brand-soft: rgba(59, 130, 246, 0.14);
+      --brand-border: rgba(59, 130, 246, 0.35);
+
+      --fast-bg: rgba(16, 185, 129, 0.1);
+      --fast-border: rgba(16, 185, 129, 0.28);
+      --fast-text: #6ee7b7;
+      --fast-dot: #10b981;
+
+      --adapted-bg: rgba(139, 92, 246, 0.1);
+      --adapted-border: rgba(139, 92, 246, 0.28);
+      --adapted-text: #c4b5fd;
+      --adapted-dot: #8b5cf6;
+
+      --slow-bg: rgba(245, 158, 11, 0.1);
+      --slow-border: rgba(245, 158, 11, 0.28);
+      --slow-text: #fcd34d;
+      --slow-dot: #f59e0b;
+
+      --danger-bg: rgba(244, 63, 94, 0.1);
+      --danger-border: rgba(244, 63, 94, 0.25);
+      --danger-text: #fda4af;
+
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* TOP COMMAND BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .topbar-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--brand-primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title-row h1 {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--fast-bg);
+      border: 1px solid var(--fast-border);
+      color: var(--fast-text);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--fast-dot);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--brand-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn-outline {
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border-color: var(--border-default);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      height: 26px;
+      padding: 0 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-inset);
+      color: var(--text-primary);
+    }
+
+    .btn-block {
+      width: 100%;
+      height: 38px;
+    }
+
+    /* CONTAINER */
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+    }
+
+    /* KPI SUMMARY ROW */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+    }
+
+    .kpi-card.fast::before { background: var(--fast-dot); }
+    .kpi-card.adapted::before { background: var(--adapted-dot); }
+    .kpi-card.slow::before { background: var(--slow-dot); }
+    .kpi-card.bank::before { background: var(--brand-primary); }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .kpi-chip {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-chip.fast { background: var(--fast-bg); color: var(--fast-text); }
+    .kpi-chip.adapted { background: var(--adapted-bg); color: var(--adapted-text); }
+    .kpi-chip.slow { background: var(--slow-bg); color: var(--slow-text); }
+    .kpi-chip.bank { background: var(--brand-soft); color: var(--brand-primary); }
+
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .kpi-val.bank-name {
+      font-size: 14px;
+      font-weight: 600;
+      padding: 6px 0 4px;
+      color: var(--brand-primary);
+      word-break: break-word;
+    }
+
+    .kpi-foot {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* MAIN SPLIT WORKSPACE */
+    .workspace {
+      display: grid;
+      grid-template-columns: 440px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* CARD / PANEL */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .card-title svg {
+      color: var(--text-muted);
+    }
+
+    .count-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-body {
+      padding: 16px 18px;
+    }
+
+    /* OPERATOR FORM */
+    .presets-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    .presets-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .presets-actions {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .req { color: #e11d48; }
+    .opt { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+
+    .input, .textarea {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 7px;
+      color: var(--text-primary);
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input.mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .input:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* TELEMETRY FEED */
+    .feed-toolbar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 10px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 7px 10px 7px 32px;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--brand-primary);
+      background: var(--bg-surface);
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--border-default);
+      color: var(--text-primary);
+    }
+
+    .pill.active {
+      background: var(--brand-soft);
+      border-color: var(--brand-border);
+      color: var(--brand-primary);
+      font-weight: 600;
+    }
+
+    .incident-list {
+      max-height: 430px;
+      overflow-y: auto;
+      divide-y: 1px solid var(--border-subtle);
+    }
+
+    .incident-card {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+      border-left: 3px solid transparent;
+    }
+
+    .incident-card:last-child {
+      border-bottom: none;
+    }
+
+    .incident-card:hover {
+      background: var(--bg-hover);
+    }
+
+    .incident-card.selected {
+      background: var(--brand-soft);
+      border-left-color: var(--brand-primary);
+    }
+
+    .inc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .inc-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--brand-primary);
+    }
+
+    .inc-service {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .inc-sig {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inc-symptom {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* RIGHT CONSOLE */
+    .console-card {
+      min-height: 700px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .history-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .history-tab.active {
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
+      background: var(--brand-soft);
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .dot.fast { background: var(--fast-dot); }
+    .dot.adapted { background: var(--adapted-dot); }
+    .dot.slow { background: var(--slow-dot); }
+
+    .console-body {
+      padding: 22px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* STANDBY */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 36px 16px;
+    }
+
+    .empty-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--brand-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .empty-state h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .pipeline-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .pipeline-step {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--brand-primary);
+      margin-bottom: 5px;
+    }
+
+    .pipeline-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .pipeline-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* LOADING */
+    .loading-state {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 48px 16px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 2.5px solid var(--border-subtle);
+      border-top-color: var(--brand-primary);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-timer {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--brand-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* RESULT VIEW */
+    .result-view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .verdict-banner {
+      border-radius: 9px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 1px solid;
+    }
+
+    .verdict-banner.fast { background: var(--fast-bg); border-color: var(--fast-border); }
+    .verdict-banner.adapted { background: var(--adapted-bg); border-color: var(--adapted-border); }
+    .verdict-banner.slow { background: var(--slow-bg); border-color: var(--slow-border); }
+
+    .verdict-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .verdict-badge-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .verdict-banner.fast .verdict-badge-icon { color: var(--fast-text); }
+    .verdict-banner.adapted .verdict-badge-icon { color: var(--adapted-text); }
+    .verdict-banner.slow .verdict-badge-icon { color: var(--slow-text); }
+
+    .verdict-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .verdict-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .verdict-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-pill strong {
+      color: var(--text-primary);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .meta-cell {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .meta-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .meta-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .signature-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .error-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--danger-text);
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      padding: 8px 10px;
+      border-radius: 6px;
+      word-break: break-word;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .section-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 15px 16px;
+    }
+
+    .section-box.cause { border-top: 3px solid #f43f5e; }
+    .section-box.fix { border-top: 3px solid #10b981; }
+    .section-box.adapted { border-top: 3px solid #8b5cf6; background: var(--adapted-bg); }
+    .section-box.memory { border-top: 3px solid #2563eb; }
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .section-title.cause { color: var(--danger-text); }
+    .section-title.fix { color: var(--fast-text); }
+    .section-title.adapted { color: var(--adapted-text); }
+    .section-title.memory { color: var(--brand-primary); }
+
+    .headline-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 8px 0 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-body {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: pre-line;
+      line-height: 1.6;
+      margin-top: 6px;
+    }
+
+    /* TOAST */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast.error { border-left: 3px solid #f43f5e; }
+    .toast.success { border-left: 3px solid #10b981; }
+
+    /* CONSOLE TABS & MEMORY EXPLORER */
+    .console-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-inset);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .console-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .console-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .console-tab.active {
+      background: var(--bg-surface);
+      color: var(--brand-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .sev-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid;
+    }
+
+    .sev-1 { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+    .sev-2 { background: var(--slow-bg); border-color: var(--slow-border); color: var(--slow-text); }
+    .sev-3 { background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand-primary); }
+
+    .action-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .verify-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .memory-explorer {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .memory-search-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .memory-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .memory-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .memory-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--brand-primary);
+    }
+
+    .memory-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      line-height: 1.5;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 1fr; }
+      .meta-grid { grid-template-columns: repeat(2, 1fr); }
+      .analysis-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .topbar-inner { flex-direction: column; align-items: flex-start; }
+      .pipeline-grid, .form-row-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>Incident Response Agent</h1>
+            <span class="status-pill">
+              <span class="status-dot"></span>
+              <span id="headerBankStatus">Hindsight Cloud</span>
+            </span>
+          </div>
+          <p class="brand-sub">Enterprise SRE on-call assistant powered by Hindsight Long-Term Memory &amp; Groq</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="themeToggleBtn" class="btn btn-outline" onclick="toggleTheme()" title="Switch Light/Dark Theme">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span id="themeToggleLabel">Dark Mode</span>
+        </button>
+        <button type="button" class="btn btn-outline" onclick="resetCounters()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          Reset Counters
+        </button>
+        <button type="button" id="btnRunDemo" class="btn btn-primary" onclick="runDemoSequence()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"/>
+          </svg>
+          Run Guided Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI METRICS -->
+    <section class="kpi-grid" aria-label="Resolution Metrics">
+      <div class="kpi-card fast">
+        <div class="kpi-header">
+          <span class="kpi-label">Resolved via Memory</span>
+          <span class="kpi-chip fast">Fast Path</span>
+        </div>
+        <div class="kpi-val" id="metricResolved">0</div>
+        <div class="kpi-foot">Exact historical matches recalled instantly</div>
+      </div>
+
+      <div class="kpi-card adapted">
+        <div class="kpi-header">
+          <span class="kpi-label">Patterns Adapted</span>
+          <span class="kpi-chip adapted">Cross-Service</span>
+        </div>
+        <div class="kpi-val" id="metricAdapted">0</div>
+        <div class="kpi-foot">Root-cause fixes adapted to new services</div>
+      </div>
+
+      <div class="kpi-card slow">
+        <div class="kpi-header">
+          <span class="kpi-label">Novel Incidents Learned</span>
+          <span class="kpi-chip slow">Retained</span>
+        </div>
+        <div class="kpi-val" id="metricLearned">0</div>
+        <div class="kpi-foot">First-principles diagnoses saved to memory</div>
+      </div>
+
+      <div class="kpi-card bank">
+        <div class="kpi-header">
+          <span class="kpi-label">Hindsight Memory Bank</span>
+          <span class="kpi-chip bank" id="metricMttrBadge">0m saved</span>
+        </div>
+        <div class="kpi-val mono bank-name" id="metricBank">Loading...</div>
+        <div class="kpi-foot" id="metricBankFoot">api.hindsight.vectorize.io</div>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+      <!-- LEFT OPERATIONS RAIL -->
+      <div class="left-col">
+        <!-- ANALYZE NEW INCIDENT -->
+        <section class="card" id="userInputPanel">
+          <div class="card-header">
+            <div class="card-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+              <span>Analyze New Incident</span>
+            </div>
+            <span class="count-badge">Operator Input</span>
+          </div>
+
+          <div class="card-body">
+            <div class="presets-row">
+              <span class="presets-label">Quick Fill</span>
+              <div class="presets-actions">
+                <button type="button" class="preset-btn" onclick="fillExample('novel')">Novel</button>
+                <button type="button" class="preset-btn" onclick="fillExample('repeat')">Repeat Recall</button>
+                <button type="button" class="preset-btn" onclick="fillExample('cross_service')">Cross-Service</button>
+                <button type="button" class="preset-btn" onclick="toggleLogParser()" style="border-color: var(--brand-border); color: var(--brand-primary);">Paste Raw Log</button>
+              </div>
+            </div>
+
+            <div id="rawLogBox" style="display: none; margin-bottom: 12px; padding: 10px; background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: 8px;">
+              <label class="form-label" for="rawLogInput">
+                <span>Raw Log / Stack Trace</span>
+                <span class="opt">Auto-extracts fields</span>
+              </label>
+              <textarea id="rawLogInput" class="textarea mono" rows="3" placeholder="e.g. 2026-12-17T10:15:00Z ERROR [checkout-api] ConnectionPoolTimeoutError: pool exhausted after 30000ms - HTTP 500 spike"></textarea>
+              <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px;">
+                <button type="button" class="btn btn-outline" style="height: 28px; font-size: 11.5px;" onclick="toggleLogParser()">Cancel</button>
+                <button type="button" class="btn btn-primary" style="height: 28px; font-size: 11.5px;" onclick="parseRawLog()">Extract Fields</button>
+              </div>
+            </div>
+
+            <form id="incidentForm" onsubmit="handleUserIncidentSubmit(event)">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="inputService">
+                    <span>Service <span class="req">*</span></span>
+                  </label>
+                  <input type="text" id="inputService" class="input mono" placeholder="e.g. billing-processor" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="inputTimestamp">
+                    <span>Timestamp</span>
+                    <span class="opt">UTC opt.</span>
+                  </label>
+                  <input type="text" id="inputTimestamp" class="input mono" placeholder="Auto UTC">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="inputErrorSig">
+                  <span>Error Signature <span class="req">*</span></span>
+                </label>
+                <input type="text" id="inputErrorSig" class="input mono" placeholder="e.g. KafkaRebalanceException: partition assignment stalled" required autocomplete="off">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="inputSymptoms">
+                  <span>Observed Symptoms <span class="req">*</span></span>
+                </label>
+                <textarea id="inputSymptoms" class="textarea" rows="2" placeholder="e.g. Consumer lag spiked to 250k messages, invoices stuck in pending state" required></textarea>
+              </div>
+
+              <button type="submit" id="btnAnalyzeIncident" class="btn btn-primary btn-block">
+                Analyze Incident
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- SYNTHETIC TELEMETRY FEED -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              <span>Synthetic Telemetry Feed</span>
+            </div>
+            <span class="count-badge" id="incidentCount">12 alerts</span>
+          </div>
+
+          <div class="feed-toolbar">
+            <div class="search-wrap">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input type="text" id="feedSearch" class="search-input" placeholder="Search ID, service, or error signature..." oninput="applyFilters()">
+            </div>
+            <div class="filter-pills">
+              <span class="pill active" onclick="filterCategory('all', this)">All</span>
+              <span class="pill" onclick="filterCategory('database_connection_pool_exhaustion', this)">DB Pool</span>
+              <span class="pill" onclick="filterCategory('memory_leak_oom', this)">OOM Leak</span>
+              <span class="pill" onclick="filterCategory('misconfigured_environment_variable', this)">Env Config</span>
+              <span class="pill" onclick="filterCategory('downstream_cascading_timeout', this)">Timeouts</span>
+              <span class="pill" onclick="filterCategory('disk_space_exhaustion', this)">Disk Full</span>
+            </div>
+          </div>
+
+          <div id="incidentList" class="incident-list"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT DIAGNOSTIC CONSOLE -->
+      <section class="card console-card" id="consolePanel">
+        <div class="card-header">
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div class="console-tabs" role="tablist">
+              <button type="button" class="console-tab active" id="tabDiagnostic" onclick="switchConsoleTab('console')">Diagnostic Console</button>
+              <button type="button" class="console-tab" id="tabMemory" onclick="switchConsoleTab('memory')">Memory Bank Explorer</button>
+              <button type="button" class="console-tab" id="tabAnalytics" onclick="switchConsoleTab('analytics')">Session Analytics</button>
+            </div>
+          </div>
+          <div class="history-tabs" id="historyTabs">
+            <span style="font-size: 11.5px; color: var(--text-muted);">Session idle</span>
+          </div>
+        </div>
+
+        <div class="console-body">
+          <!-- MEMORY BANK EXPLORER -->
+          <div class="memory-explorer" id="memoryExplorerView">
+            <div class="memory-search-bar">
+              <input type="text" id="memorySearchInput" class="input mono" placeholder="Query Hindsight memory (e.g. ConnectionPoolTimeoutError, OOMKilled, Kafka)..." onkeydown="if(event.key==='Enter') searchMemories()">
+              <button type="button" class="btn btn-primary" onclick="searchMemories()">Query Bank</button>
+              <button type="button" class="btn btn-outline" id="btnSeedBank" onclick="seedCoreBank()">Seed 5 Core Families</button>
+            </div>
+            <div id="memoryResults" style="display: flex; flex-direction: column; gap: 10px;">
+              <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12.5px;">Click <strong>Query Bank</strong> to inspect stored memories in Hindsight Cloud.</div>
+            </div>
+          </div>
+
+          <!-- SESSION ANALYTICS -->
+          <div class="memory-explorer" id="analyticsView">
+            <div id="analyticsBody" style="display: flex; flex-direction: column; gap: 14px;">
+              <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12.5px;">Loading session analytics...</div>
+            </div>
+          </div>
+          <!-- STANDBY -->
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon-box" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <h3>Incident Console Ready</h3>
+            <p>Submit an incident in the Operator Input panel, pick an alert from the Synthetic Telemetry Feed, or click <strong>Run Guided Demo</strong> to trace memory recall in real time.</p>
+
+            <div class="pipeline-grid">
+              <div class="pipeline-card">
+                <div class="pipeline-step">01. RECALL</div>
+                <div class="pipeline-title">Memory Lookup</div>
+                <div class="pipeline-desc">Queries Hindsight Cloud for matching error signatures and symptoms.</div>
+              </div>
+              <div class="pipeline-card">
+                <div class="pipeline-step">02. ROUTE</div>
+                <div class="pipeline-title">Match &amp; Adapt</div>
+                <div class="pipeline-desc">Routes to fast-path recall, cross-service adaptation, or fresh analysis.</div>
+              </div>
+              <div class="pipeline-card">
+                <div class="pipeline-step">03. RETAIN</div>
+                <div class="pipeline-title">Persist Fix</div>
+                <div class="pipeline-desc">Vectorizes new diagnoses into the shared organizational bank.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOADING -->
+          <div class="loading-state" id="loadingState">
+            <div class="spinner"></div>
+            <div style="font-size: 15px; font-weight: 600;" id="loadingText">Querying Hindsight Memory Bank...</div>
+            <div style="font-size: 12.5px; color: var(--text-muted);">Checking historical incidents and synthesizing remediation plan</div>
+            <div class="loading-timer" id="loadingTimer">0.0s</div>
+          </div>
+
+          <!-- RESULT -->
+          <div class="result-view" id="resultState"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    let incidentsData = [];
+    let activeFilter = 'all';
+    let sessionHistory = [];
+    let activeHistoryIndex = -1;
+    let loadingTimerInterval = null;
+
+    function initTheme() {
+      const saved = localStorage.getItem('ira_theme') || 'light';
+      applyTheme(saved);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('ira_theme', theme);
+      const label = document.getElementById('themeToggleLabel');
+      if (label) {
+        label.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+      }
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(current === 'light' ? 'dark' : 'light');
+    }
+
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'error') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 4000);
+    }
+
+    function startLoading(message) {
+      switchConsoleTab('console');
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('resultState').style.display = 'none';
+      document.getElementById('loadingState').style.display = 'flex';
+      document.getElementById('loadingText').textContent = message;
+
+      const timerEl = document.getElementById('loadingTimer');
+      const started = performance.now();
+      timerEl.textContent = '0.0s';
+      if (loadingTimerInterval) clearInterval(loadingTimerInterval);
+      loadingTimerInterval = setInterval(() => {
+        timerEl.textContent = `${((performance.now() - started) / 1000).toFixed(1)}s`;
+      }, 100);
+    }
+
+    function stopLoading() {
+      if (loadingTimerInterval) {
+        clearInterval(loadingTimerInterval);
+        loadingTimerInterval = null;
+      }
+      document.getElementById('loadingState').style.display = 'none';
+    }
+
+    async function loadInitialData() {
+      initTheme();
+      try {
+        const [incRes, statsRes] = await Promise.all([
+          fetch('/api/incidents'),
+          fetch('/api/stats')
+        ]);
+        incidentsData = await incRes.json();
+        const stats = await statsRes.json();
+        updateStats(stats);
+        applyFilters();
+      } catch (err) {
+        console.error('Failed to load initial data:', err);
+        showToast('Failed to load initial telemetry data.');
+      }
+    }
+
+    function updateStats(stats) {
+      document.getElementById('metricResolved').textContent = stats.instantly_resolved_count || 0;
+      document.getElementById('metricAdapted').textContent = stats.pattern_adapted_count || 0;
+      document.getElementById('metricLearned').textContent = stats.slow_diagnosed_count || 0;
+      const bankId = stats.bank_id || 'incident-response-bank';
+      document.getElementById('metricBank').textContent = bankId;
+      document.getElementById('headerBankStatus').textContent = `Bank: ${bankId}`;
+      const mttrSaved = stats.estimated_mttr_saved_minutes || 0;
+      const avgLat = stats.avg_latency_seconds || 0;
+      document.getElementById('metricMttrBadge').textContent = `${mttrSaved}m saved`;
+      document.getElementById('metricBankFoot').textContent = avgLat > 0
+        ? `Avg resolution: ${avgLat}s • ${stats.verified_fixes_count || 0} verified`
+        : 'api.hindsight.vectorize.io';
+    }
+
+    function toggleLogParser() {
+      const box = document.getElementById('rawLogBox');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function parseRawLog() {
+      const raw = (document.getElementById('rawLogInput').value || '').trim();
+      if (!raw) {
+        showToast('Paste a raw log line or stack trace first.');
+        return;
+      }
+
+      const tsMatch = raw.match(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?/);
+      const svcMatch = raw.match(/(?:\[|service[=:\s]+|container\s+)([a-z0-9][a-z0-9_-]{2,})/i);
+      const errMatch = raw.match(/([A-Z][A-Za-z0-9]*(?:Error|Exception|Timeout|Alert|Panic|Failure)[^\n]*)/);
+
+      const service = svcMatch ? svcMatch[1] : 'unknown-service';
+      const firstLine = raw.split(/\r?\n/).find(l => l.trim()) || raw;
+      const errorSig = errMatch ? errMatch[1].trim() : firstLine.slice(0, 140);
+      const symptoms = raw.length > 260 ? `${raw.slice(0, 260)}...` : raw;
+
+      document.getElementById('inputService').value = service;
+      document.getElementById('inputErrorSig').value = errorSig;
+      document.getElementById('inputSymptoms').value = symptoms;
+      document.getElementById('inputTimestamp').value = tsMatch ? tsMatch[0].replace(' ', 'T') : new Date().toISOString();
+      document.getElementById('rawLogBox').style.display = 'none';
+      showToast('Extracted incident fields from log', 'success');
+    }
+
+    function switchConsoleTab(tab) {
+      const isMemory = tab === 'memory';
+      const isAnalytics = tab === 'analytics';
+      const isConsole = tab === 'console';
+
+      document.getElementById('tabDiagnostic').classList.toggle('active', isConsole);
+      document.getElementById('tabMemory').classList.toggle('active', isMemory);
+      document.getElementById('tabAnalytics').classList.toggle('active', isAnalytics);
+
+      document.getElementById('memoryExplorerView').style.display = isMemory ? 'flex' : 'none';
+      document.getElementById('analyticsView').style.display = isAnalytics ? 'flex' : 'none';
+      document.getElementById('historyTabs').style.display = isConsole ? 'flex' : 'none';
+
+      if (!isConsole) {
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('resultState').style.display = 'none';
+        if (isMemory && !document.getElementById('memoryResults').dataset.loaded) {
+          searchMemories();
+        }
+        if (isAnalytics) {
+          loadAnalytics();
+        }
+      } else {
+        const hasHistory = sessionHistory.length > 0;
+        document.getElementById('emptyState').style.display = hasHistory ? 'none' : 'flex';
+        document.getElementById('resultState').style.display = hasHistory ? 'flex' : 'none';
+      }
+    }
+
+    async function seedCoreBank() {
+      const btn = document.getElementById('btnSeedBank');
+      btn.disabled = true;
+      btn.textContent = 'Seeding...';
+      try {
+        const res = await fetch('/api/seed_bank', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Seeding failed');
+        showToast(`Seeded ${data.seeded_count} core families in ${data.elapsed_seconds}s`, 'success');
+        document.getElementById('memoryResults').dataset.loaded = '';
+        await searchMemories();
+      } catch (err) {
+        showToast(`Seed failed: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Seed 5 Core Families';
+      }
+    }
+
+    async function loadAnalytics() {
+      const body = document.getElementById('analyticsBody');
+      try {
+        const res = await fetch('/api/analytics');
+        const data = await res.json();
+        const dist = data.path_distribution || {};
+        const sev = data.severity_breakdown || {};
+        const services = data.top_services || [];
+        const total = data.total_incidents_handled || 0;
+
+        const servicesHtml = services.length
+          ? services.map(s => `
+              <div class="row-between" style="padding: 8px 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 6px;">
+                <span class="mono" style="font-size: 12px;">${escapeHtml(s.service)}</span>
+                <span class="count-badge">${s.count} run${s.count === 1 ? '' : 's'}</span>
+              </div>
+            `).join('')
+          : '<div style="font-size: 12.5px; color: var(--text-muted);">Run one or more incidents to populate service telemetry.</div>';
+
+        body.innerHTML = `
+          <div class="meta-grid">
+            <div class="meta-cell">
+              <div class="meta-label">Total Handled</div>
+              <div class="meta-value">${total}</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">Fast-Path Hit Rate</div>
+              <div class="meta-value" style="color: var(--fast-text);">${dist.fast_path_pct || 0}%</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">Avg Latency</div>
+              <div class="meta-value">${data.avg_latency_seconds || 0}s</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">Est. MTTR Saved</div>
+              <div class="meta-value" style="color: var(--brand-primary);">${data.estimated_mttr_saved_minutes || 0} min</div>
+            </div>
+          </div>
+
+          <div class="analysis-grid">
+            <div class="section-box">
+              <div class="section-title">Resolution Path Mix</div>
+              <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+                <div class="row-between"><span>Fast Path (Exact Recall)</span><strong>${dist.fast_path || 0}</strong></div>
+                <div class="row-between"><span>Pattern Adapted (Cross-Service)</span><strong>${dist.pattern_adapted_path || 0}</strong></div>
+                <div class="row-between"><span>Slow Path (Novel LLM)</span><strong>${dist.slow_path || 0}</strong></div>
+              </div>
+            </div>
+
+            <div class="section-box">
+              <div class="section-title">Severity Breakdown</div>
+              <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+                <div class="row-between"><span class="sev-pill sev-1">SEV-1 Critical</span><strong>${sev['SEV-1'] || 0}</strong></div>
+                <div class="row-between"><span class="sev-pill sev-2">SEV-2 High</span><strong>${sev['SEV-2'] || 0}</strong></div>
+                <div class="row-between"><span class="sev-pill sev-3">SEV-3 Medium</span><strong>${sev['SEV-3'] || 0}</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-box">
+            <div class="section-title" style="margin-bottom: 10px;">Impacted Services in Session</div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">${servicesHtml}</div>
+          </div>
+        `;
+      } catch (err) {
+        body.innerHTML = `<div style="color: var(--danger-text);">Failed to load analytics: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function searchMemories() {
+      const q = (document.getElementById('memorySearchInput').value || '').trim();
+      const container = document.getElementById('memoryResults');
+      container.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-muted);">Querying Hindsight Cloud...</div>';
+      try {
+        const res = await fetch(`/api/memories?q=${encodeURIComponent(q)}&limit=10`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Recall failed');
+        container.dataset.loaded = '1';
+        const memories = data.memories || [];
+        if (memories.length === 0) {
+          container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">No matching memories found in this bank yet.</div>';
+          return;
+        }
+        container.innerHTML = '';
+        memories.forEach(m => {
+          const scores = m.scores || {};
+          const scoreLabel = scores.reranker != null
+            ? `rerank: ${Number(scores.reranker).toFixed(3)}`
+            : (scores.semantic != null ? `semantic: ${Number(scores.semantic).toFixed(3)}` : 'recalled');
+          const tagsHtml = (m.tags || []).map(t => `<span class="memory-tag">${escapeHtml(t)}</span>`).join('');
+          const card = document.createElement('div');
+          card.className = 'memory-card';
+          card.innerHTML = `
+            <div class="row-between">
+              <div class="memory-tags">${tagsHtml || '<span class="memory-tag">untagged</span>'}</div>
+              <span class="meta-pill">${escapeHtml(scoreLabel)}</span>
+            </div>
+            <div class="memory-text">${escapeHtml(m.text || '')}</div>
+          `;
+          container.appendChild(card);
+        });
+      } catch (err) {
+        container.innerHTML = `<div style="padding: 20px; color: var(--danger-text);">Failed to query memories: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function filterCategory(family, el) {
+      document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      activeFilter = family;
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = (document.getElementById('feedSearch').value || '').trim().toLowerCase();
+      const filtered = incidentsData.filter(inc => {
+        const matchesFamily = activeFilter === 'all' || inc.failure_family === activeFilter;
+        if (!matchesFamily) return false;
+        if (!q) return true;
+        return (
+          (inc.incident_id || '').toLowerCase().includes(q) ||
+          (inc.service || '').toLowerCase().includes(q) ||
+          (inc.error_signature || '').toLowerCase().includes(q) ||
+          (inc.symptom || '').toLowerCase().includes(q)
+        );
+      });
+      renderIncidents(filtered);
+    }
+
+    function renderIncidents(list) {
+      const container = document.getElementById('incidentList');
+      container.innerHTML = '';
+      document.getElementById('incidentCount').textContent = `${list.length} alert${list.length === 1 ? '' : 's'}`;
+
+      if (list.length === 0) {
+        container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12.5px;">No matching alerts found.</div>';
+        return;
+      }
+
+      list.forEach(inc => {
+        const card = document.createElement('div');
+        card.className = 'incident-card';
+        card.id = `card-${inc.incident_id}`;
+        card.onclick = () => handleIncidentClick(inc);
+
+        card.innerHTML = `
+          <div class="inc-top">
+            <span class="inc-id">${escapeHtml(inc.incident_id)}</span>
+            <span class="inc-service">${escapeHtml(inc.service)}</span>
+          </div>
+          <div class="inc-sig" title="${escapeHtml(inc.error_signature)}">${escapeHtml(inc.error_signature)}</div>
+          <div class="inc-symptom">${escapeHtml(inc.symptom)}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function fillExample(type) {
+      const nowIso = new Date().toISOString();
+      if (type === 'novel') {
+        document.getElementById('inputService').value = 'billing-processor';
+        document.getElementById('inputErrorSig').value = 'KafkaRebalanceException: partition assignment stalled during offset commit timeout 45000ms';
+        document.getElementById('inputSymptoms').value = 'Consumer lag spiked to 250k messages, invoices stuck in pending status during month-end batch settlement';
+        document.getElementById('inputTimestamp').value = nowIso;
+      } else if (type === 'repeat') {
+        document.getElementById('inputService').value = 'billing-processor';
+        document.getElementById('inputErrorSig').value = 'KafkaRebalanceException: partition assignment stalled during offset commit timeout 45000ms';
+        document.getElementById('inputSymptoms').value = 'Consumer lag spiked again to 180k messages after worker restart';
+        document.getElementById('inputTimestamp').value = nowIso;
+      } else if (type === 'cross_service') {
+        document.getElementById('inputService').value = 'inventory-sync-service';
+        document.getElementById('inputErrorSig').value = 'KafkaRebalanceException: partition assignment stalled during offset commit timeout 45000ms';
+        document.getElementById('inputSymptoms').value = 'Inventory updates lagging by 120 minutes during flash sale catalog sync';
+        document.getElementById('inputTimestamp').value = nowIso;
+      }
+    }
+
+    async function handleUserIncidentSubmit(e) {
+      e.preventDefault();
+      const service = document.getElementById('inputService').value.trim();
+      const errorSig = document.getElementById('inputErrorSig').value.trim();
+      const symptoms = document.getElementById('inputSymptoms').value.trim();
+      const timestamp = document.getElementById('inputTimestamp').value.trim();
+
+      if (!service || !errorSig || !symptoms) {
+        showToast('Service, Error Signature, and Observed Symptoms are required.');
+        return;
+      }
+
+      document.querySelectorAll('.incident-card').forEach(c => c.classList.remove('selected'));
+      startLoading(`Analyzing incident in ${service} via Hindsight & Groq...`);
+
+      const btn = document.getElementById('btnAnalyzeIncident');
+      btn.disabled = true;
+      btn.textContent = 'Analyzing...';
+
+      const payload = {
+        service,
+        error_signature: errorSig,
+        symptoms,
+        timestamp: timestamp || undefined
+      };
+
+      try {
+        const startTime = Date.now();
+        const res = await fetch('/api/handle_incident', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `Server returned HTTP ${res.status}`);
+        }
+
+        const result = await res.json();
+        const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+
+        const statsRes = await fetch('/api/stats');
+        const stats = await statsRes.json();
+        updateStats(stats);
+
+        recordAndRender(result, payload, elapsed);
+      } catch (err) {
+        stopLoading();
+        showToast(`Failed to analyze incident: ${err.message}`);
+        document.getElementById(sessionHistory.length ? 'resultState' : 'emptyState').style.display = 'flex';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analyze Incident';
+      }
+    }
+
+    async function handleIncidentClick(incident) {
+      document.querySelectorAll('.incident-card').forEach(c => c.classList.remove('selected'));
+      const activeCard = document.getElementById(`card-${incident.incident_id}`);
+      if (activeCard) activeCard.classList.add('selected');
+
+      startLoading(`Querying Hindsight Memory for ${incident.service}...`);
+
+      try {
+        const startTime = Date.now();
+        const res = await fetch('/api/handle_incident', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(incident)
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `Server returned HTTP ${res.status}`);
+        }
+        const result = await res.json();
+        const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+
+        const statsRes = await fetch('/api/stats');
+        const stats = await statsRes.json();
+        updateStats(stats);
+
+        recordAndRender(result, incident, elapsed);
+      } catch (err) {
+        stopLoading();
+        showToast(`Error handling incident: ${err.message}`);
+        document.getElementById(sessionHistory.length ? 'resultState' : 'emptyState').style.display = 'flex';
+      }
+    }
+
+    function recordAndRender(result, incident, clientElapsed) {
+      sessionHistory.unshift({ result, incident, clientElapsed });
+      if (sessionHistory.length > 8) sessionHistory.pop();
+      activeHistoryIndex = 0;
+      renderHistoryTabs();
+      renderResult(result, incident, clientElapsed);
+    }
+
+    function renderHistoryTabs() {
+      const container = document.getElementById('historyTabs');
+      if (sessionHistory.length === 0) {
+        container.innerHTML = '<span style="font-size: 11.5px; color: var(--text-muted);">Session idle</span>';
+        return;
+      }
+      container.innerHTML = '';
+      sessionHistory.forEach((entry, idx) => {
+        const path = entry.result.path_taken;
+        const dotClass = path === 'fast_path' ? 'fast' : (path === 'pattern_adapted_path' ? 'adapted' : 'slow');
+        const label = entry.result.incident_id || entry.incident.incident_id || entry.result.service || 'Run';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `history-tab${idx === activeHistoryIndex ? ' active' : ''}`;
+        btn.onclick = () => {
+          activeHistoryIndex = idx;
+          renderHistoryTabs();
+          renderResult(entry.result, entry.incident, entry.clientElapsed);
+        };
+        btn.innerHTML = `<span class="dot ${dotClass}"></span><span>${escapeHtml(label)}</span>`;
+        container.appendChild(btn);
+      });
+    }
+
+    function copyText(text, label) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`${label} copied to clipboard`, 'success');
+      }).catch(() => {
+        showToast('Clipboard copy failed');
+      });
+    }
+
+    function renderResult(result, incident, clientElapsed) {
+      stopLoading();
+      const container = document.getElementById('resultState');
+      container.style.display = 'flex';
+
+      const path = result.path_taken;
+      const diag = result.diagnosis || {};
+
+      let bannerClass = 'slow';
+      let bannerTitle = 'New Diagnosis (First-Principles)';
+      let bannerSub = 'No prior match found; diagnosed via Groq and retained to Hindsight memory.';
+      let bannerSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+
+      if (path === 'fast_path') {
+        bannerClass = 'fast';
+        bannerTitle = 'Recalled from Memory (Fast Path)';
+        bannerSub = 'Exact historical match retrieved from Hindsight organizational memory.';
+        bannerSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+      } else if (path === 'pattern_adapted_path') {
+        bannerClass = 'adapted';
+        bannerTitle = 'Cross-Service Pattern Adapted';
+        bannerSub = 'Structural failure pattern matched across services and adapted to target context.';
+        bannerSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>`;
+      }
+
+      let memRefText = 'None (First-principles reasoning)';
+      if (result.referenced_memory && result.referenced_memory.length) {
+        memRefText = result.referenced_memory.join(', ');
+      } else if (diag.referenced_incident) {
+        memRefText = diag.referenced_incident;
+      }
+
+      const incidentId = result.incident_id || incident.incident_id || 'USER-GENERATED';
+      const targetService = result.service || incident.service || 'unknown';
+      const severity = result.severity || 'SEV-2';
+      const sevClass = severity === 'SEV-1' ? 'sev-1' : (severity === 'SEV-2' ? 'sev-2' : 'sev-3');
+      const matchClass = result.match_classification || 'N/A';
+      const errorSig = result.error_signature || incident.error_signature || 'N/A';
+      const symptomText = result.symptom || incident.symptom || incident.symptoms || 'N/A';
+      const latency = result.elapsed_seconds || clientElapsed;
+      const fixContent = diag.proven_fix || diag.adapted_fix || diag.recommended_fix || 'No fix provided';
+      const rootCause = diag.root_cause || diag.pattern_explanation || 'Root cause analyzed from telemetry.';
+      const prevention = diag.prevention_advice || 'Monitoring thresholds and circuit breakers recommended.';
+
+      const adaptationBlock = diag.adaptation_notes ? `
+        <div class="section-box adapted">
+          <div class="row-between">
+            <span class="section-title adapted">Architectural Pattern Adaptation</span>
+          </div>
+          <div class="section-body">${escapeHtml(diag.adaptation_notes)}</div>
+        </div>
+      ` : '';
+
+      container.innerHTML = `
+        <div class="verdict-banner ${bannerClass}">
+          <div class="verdict-left">
+            <div class="verdict-badge-icon" aria-hidden="true">${bannerSvg}</div>
+            <div>
+              <div class="verdict-title">${escapeHtml(bannerTitle)}</div>
+              <div class="verdict-sub">${escapeHtml(bannerSub)}</div>
+            </div>
+          </div>
+          <div class="verdict-meta">
+            <span class="sev-pill ${sevClass}">${escapeHtml(severity)}</span>
+            <span class="meta-pill">Latency <strong>${escapeHtml(latency)}s</strong></span>
+            <span class="meta-pill">Path <strong>${escapeHtml(path || 'unknown')}</strong></span>
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-cell">
+            <div class="meta-label">Incident ID</div>
+            <div class="meta-value" style="color: var(--brand-primary);">${escapeHtml(incidentId)}</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-label">Target Service</div>
+            <div class="meta-value">${escapeHtml(targetService)}</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-label">Classification</div>
+            <div class="meta-value" style="text-transform: uppercase;">${escapeHtml(matchClass)}</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-label">Memory Reference</div>
+            <div class="meta-value" style="color: var(--adapted-text);">${escapeHtml(memRefText)}</div>
+          </div>
+        </div>
+
+        <div class="signature-panel">
+          <div>
+            <div class="row-between" style="margin-bottom: 5px;">
+              <span class="meta-label" style="margin-bottom: 0;">Error Signature</span>
+              <button type="button" class="btn btn-ghost" id="copySigBtn">Copy</button>
+            </div>
+            <div class="error-code">${escapeHtml(errorSig)}</div>
+          </div>
+          <div>
+            <div class="meta-label">Observed Symptoms</div>
+            <div style="font-size: 13px; color: var(--text-secondary);">${escapeHtml(symptomText)}</div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="row-between">
+            <span class="section-title">Executive Diagnosis</span>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-outline" style="height: 26px; font-size: 11px;" id="copySlackBtn">Copy On-Call Update</button>
+              <button type="button" class="btn btn-outline" style="height: 26px; font-size: 11px;" id="exportMdBtn">Export Postmortem (.md)</button>
+            </div>
+          </div>
+          <div class="headline-text">${escapeHtml(diag.headline || 'Incident Analysis')}</div>
+          <div class="section-body">${escapeHtml(diag.raw_llm_narrative || '')}</div>
+        </div>
+
+        ${adaptationBlock}
+
+        <div class="analysis-grid">
+          <div class="section-box cause">
+            <div class="row-between">
+              <span class="section-title cause">Root Cause Analysis</span>
+            </div>
+            <div class="section-body">${escapeHtml(rootCause)}</div>
+          </div>
+
+          <div class="section-box fix">
+            <div class="row-between">
+              <span class="section-title fix">Actionable Remediation Plan</span>
+              <button type="button" class="btn btn-ghost" id="copyFixBtn">Copy Fix</button>
+            </div>
+            <div class="section-body">${escapeHtml(fixContent)}</div>
+          </div>
+        </div>
+
+        <div class="section-box memory">
+          <div class="row-between">
+            <span class="section-title memory">Memory Retention &amp; Prevention</span>
+          </div>
+          <div class="section-body">${escapeHtml(prevention)}</div>
+        </div>
+
+        <div class="action-footer">
+          <div class="row-between">
+            <span class="section-title">Operator Feedback &amp; Fix Verification</span>
+            <span style="font-size: 11px; color: var(--text-muted);">Reinforces verified fix in Hindsight Cloud</span>
+          </div>
+          <div class="verify-row">
+            <input type="text" id="verifiedFixInput" class="input" value="${escapeHtml(fixContent)}" placeholder="Edit or confirm verified fix...">
+            <button type="button" class="btn btn-primary" id="btnVerifyFix">Confirm &amp; Retain Fix</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('copySigBtn').onclick = () => copyText(errorSig, 'Error signature');
+      document.getElementById('copyFixBtn').onclick = () => copyText(fixContent, 'Remediation plan');
+      document.getElementById('copySlackBtn').onclick = () => {
+        const slackMsg = `[${severity}] ${targetService} (${incidentId}) | Path: ${path} (${latency}s)\nHeadline: ${diag.headline || 'Incident Analysis'}\nRoot Cause: ${rootCause}\nFix: ${fixContent}`;
+        copyText(slackMsg, 'On-call update');
+      };
+      document.getElementById('exportMdBtn').onclick = () => exportPostmortem({
+        incidentId, targetService, severity, path, latency, errorSig, symptomText,
+        headline: diag.headline || 'Incident Analysis', rootCause, fixContent, prevention, memRefText
+      });
+      document.getElementById('btnVerifyFix').onclick = async () => {
+        const verifiedFix = document.getElementById('verifiedFixInput').value.trim();
+        if (!verifiedFix) {
+          showToast('Please enter a verified fix to retain.');
+          return;
+        }
+        const btn = document.getElementById('btnVerifyFix');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+        try {
+          const resp = await fetch('/api/retain_fix', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              incident_id: incidentId,
+              service: targetService,
+              error_signature: errorSig,
+              symptom: symptomText,
+              root_cause: rootCause,
+              verified_fix: verifiedFix
+            })
+          });
+          if (!resp.ok) throw new Error('Retain failed');
+          const statsRes = await fetch('/api/stats');
+          updateStats(await statsRes.json());
+          document.getElementById('memoryResults').dataset.loaded = '';
+          showToast('Verified fix retained into Hindsight memory', 'success');
+          btn.textContent = 'Verified & Retained';
+        } catch (err) {
+          showToast(`Failed to retain fix: ${err.message}`);
+          btn.disabled = false;
+          btn.textContent = 'Confirm & Retain Fix';
+        }
+      };
+    }
+
+    function exportPostmortem(d) {
+      const md = [
+        `# Incident Postmortem: ${d.incidentId}`,
+        ``,
+        `- **Service:** \`${d.targetService}\``,
+        `- **Severity:** ${d.severity}`,
+        `- **Resolution Path:** \`${d.path}\` (${d.latency}s)`,
+        `- **Memory References:** ${d.memRefText}`,
+        ``,
+        `## Summary`,
+        `${d.headline}`,
+        ``,
+        `## Error Signature`,
+        `\`\`\`\n${d.errorSig}\n\`\`\``,
+        ``,
+        `## Observed Symptoms`,
+        `${d.symptomText}`,
+        ``,
+        `## Root Cause Analysis`,
+        `${d.rootCause}`,
+        ``,
+        `## Actionable Remediation Plan`,
+        `${d.fixContent}`,
+        ``,
+        `## Prevention & Monitoring`,
+        `${d.prevention}`
+      ].join('\n');
+
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `postmortem-${d.incidentId}.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported postmortem-${d.incidentId}.md`, 'success');
+    }
+
+    async function runDemoSequence() {
+      const btn = document.getElementById('btnRunDemo');
+      btn.disabled = true;
+
+      const demoIds = ['INC-0001', 'INC-0002', 'INC-0006', 'INC-0011', 'INC-0012'];
+      for (let i = 0; i < demoIds.length; i++) {
+        btn.textContent = `Running Step ${i + 1}/${demoIds.length}...`;
+        const inc = incidentsData.find(item => item.incident_id === demoIds[i]);
+        if (inc) {
+          await handleIncidentClick(inc);
+          if (i < demoIds.length - 1) {
+            await new Promise(r => setTimeout(r, 1800));
+          }
+        }
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = `
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        </svg>
+        Run Guided Demo
+      `;
+    }
+
+    async function resetCounters() {
+      try {
+        await fetch('/api/reset', { method: 'POST' });
+        const statsRes = await fetch('/api/stats');
+        const stats = await statsRes.json();
+        updateStats(stats);
+        sessionHistory = [];
+        activeHistoryIndex = -1;
+        renderHistoryTabs();
+        document.getElementById('resultState').style.display = 'none';
+        document.getElementById('emptyState').style.display = 'flex';
+        document.querySelectorAll('.incident-card').forEach(c => c.classList.remove('selected'));
+        showToast('Session counters reset', 'success');
+      } catch (err) {
+        showToast('Failed to reset counters');
+      }
+    }
+
+    window.onload = loadInitialData;
+  </script>
+</body>
+</html>
